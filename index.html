@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lookout – OSINT toolkit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<meta name="description" content="Pocket OSINT toolkit: search operators, username, domain and image lookups, and case notes.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#eef2ff;--dim:rgba(238,242,255,.66);--glass:rgba(255,255,255,.055);--edge:rgba(255,255,255,.13);--accent:#ffb454;--accent2:#ff7a45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#07080c;overflow-x:hidden;
+padding:env(safe-area-inset-top) 0 0}
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#15161d,#07080c 62%)}
+.orbs i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.orbs i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-15vmax;background:#4a3010}
+.orbs i:nth-child(2){width:50vmax;height:50vmax;right:-18vmax;top:25vh;background:#16283a;animation-delay:-8s}
+.orbs i:nth-child(3){width:45vmax;height:45vmax;left:5vw;bottom:-22vmax;background:#3a1218;animation-delay:-14s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.orbs i{animation:none}}
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
+border:1px solid var(--edge);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 18px 40px rgba(3,6,25,.35)}
+main{max-width:720px;margin:0 auto;padding:20px 16px calc(110px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo{width:46px;height:46px;border-radius:16px;display:grid;place-items:center}
+.logo svg{width:34px;height:34px}
+h1{font-size:1.45rem;margin:0;letter-spacing:.2px}
+header p{margin:2px 0 0;color:var(--dim);font-size:.85rem}
+section{display:none;padding:20px}
+section.on{display:block}
+h2{margin:0 0 4px;font-size:1.15rem}
+.hint{margin:0 0 16px;color:var(--dim);font-size:.9rem;line-height:1.45}
+label{display:block;font-size:.8rem;color:var(--dim);margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);
+border-radius:14px;padding:12px 14px;outline:none;transition:border-color .2s,background .2s}
+input::placeholder,textarea::placeholder{color:rgba(238,242,255,.38)}
+input:focus,textarea:focus{border-color:var(--accent);background:rgba(255,255,255,.12)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button,.link{font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+padding:11px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.1);transition:transform .15s,background .2s}
+button:active,.link:active{transform:scale(.96)}
+button:hover,.link:hover{background:rgba(255,255,255,.18)}
+.primary{background:linear-gradient(135deg,rgba(255,180,84,.34),rgba(255,122,69,.22));border-color:rgba(255,255,255,.35)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.out{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.45);font-family:ui-monospace,Menlo,monospace;font-size:.85rem;word-break:break-all;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px}
+.grid .link{justify-content:flex-start;gap:10px;padding:13px 14px;text-align:left}
+.grid small{display:block;color:var(--dim);font-size:.72rem}
+.empty{color:var(--dim);font-size:.9rem;margin-top:16px}
+.note{padding:14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid var(--edge);margin-top:10px}
+.note b{display:block;margin-bottom:4px}
+.note p{margin:0 0 8px;white-space:pre-wrap;color:var(--dim);font-size:.9rem}
+.note button{padding:6px 12px;font-size:.8rem}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));
+display:flex;padding:6px;border-radius:26px;z-index:5}
+nav button{flex:1;flex-direction:column;gap:3px;padding:9px 2px;border:0;background:transparent;font-size:.68rem;color:var(--dim);border-radius:20px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--ink);background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+footer{margin:18px 4px 0;color:var(--dim);font-size:.78rem;line-height:1.5;text-align:center}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-80px);padding:10px 18px;border-radius:20px;transition:transform .3s;z-index:9;font-size:.88rem}
+.toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="orbs"><i></i><i></i><i></i></div>
+<main>
+<header>
+ <div class="logo glass"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 61 24 45l8 7 8-7 12 16z" fill="#2a2d38"/><path d="M26 45l6 7 6-7-3-3h-6z" fill="#ffb454" opacity=".9"/><path d="M24 35h16v7a8 8 0 0 1-16 0z" fill="#11131a"/><path d="M27 39h4M33 39h4" stroke="#ffb454" stroke-width="2" stroke-linecap="round"/><ellipse cx="32" cy="32" rx="24" ry="5.5" fill="#ffb454"/><path d="M19.5 31C19 12 45 12 44.5 31z" fill="#3a3e4c"/><path d="M19.8 27.5h24.4" stroke="#ffb454" stroke-width="3.2"/></svg></div>
+ <div><h1>Lookout</h1><p>Open-source investigation toolkit</p></div>
+</header>
+
+<section id="search" class="glass on" role="tabpanel">
+ <h2>Search operators</h2>
+ <p class="hint">Build an advanced query, then run it on the engine you prefer.</p>
+ <label for="q">Keywords</label><input id="q" placeholder="annual report">
+ <div class="row">
+  <div><label for="site">Site</label><input id="site" placeholder="example.com" autocapitalize="none"></div>
+  <div><label for="ft">File type</label><input id="ft" placeholder="pdf" autocapitalize="none"></div>
+ </div>
+ <div class="row">
+  <div><label for="it">In title</label><input id="it" placeholder="confidential"></div>
+  <div><label for="iu">In URL</label><input id="iu" placeholder="admin" autocapitalize="none"></div>
+ </div>
+ <label for="ex">Exclude words</label><input id="ex" placeholder="jobs sale">
+ <div class="out" id="qout">Your query appears here.</div>
+ <div class="btns">
+  <button class="primary" data-e="https://www.google.com/search?q=">Google</button>
+  <button data-e="https://duckduckgo.com/?q=">DuckDuckGo</button>
+  <button data-e="https://www.bing.com/search?q=">Bing</button>
+  <button id="cpq">Copy</button>
+ </div>
+</section>
+
+<section id="user" class="glass" role="tabpanel">
+ <h2>Username check</h2>
+ <p class="hint">See where a handle exists. Each link opens the profile page on that site.</p>
+ <label for="un">Username</label><input id="un" placeholder="handle" autocapitalize="none" autocorrect="off">
+ <div class="grid" id="ugrid"></div>
+ <p class="empty" id="uempty">Enter a username to generate links.</p>
+</section>
+
+<section id="domain" class="glass" role="tabpanel">
+ <h2>Domain &amp; IP</h2>
+ <p class="hint">Registration, certificates, history and exposure for a domain or IP address.</p>
+ <label for="dm">Domain or IP</label><input id="dm" placeholder="example.com or 8.8.8.8" autocapitalize="none" autocorrect="off">
+ <div class="grid" id="dgrid"></div>
+ <p class="empty" id="dempty">Enter a domain or IP to generate links.</p>
+</section>
+
+<section id="image" class="glass" role="tabpanel">
+ <h2>Reverse image search</h2>
+ <p class="hint">Paste a direct image link to trace its origin across several engines.</p>
+ <label for="im">Image URL</label><input id="im" type="url" placeholder="https://…/photo.jpg" autocapitalize="none">
+ <div class="grid" id="igrid"></div>
+ <p class="empty" id="iempty">Enter an image URL to generate links.</p>
+</section>
+
+<section id="notes" class="glass" role="tabpanel">
+ <h2>Case notes</h2>
+ <p class="hint">Saved only on this device.</p>
+ <label for="nt">Title</label><input id="nt" placeholder="Source or lead">
+ <label for="nb">Details</label><textarea id="nb" rows="4" placeholder="What you found, where, and when"></textarea>
+ <div class="btns"><button class="primary" id="ns">Save note</button><button id="ne">Export all</button></div>
+ <div id="nlist"></div>
+</section>
+
+<footer>For lawful research on public information only. Respect privacy laws and each site’s terms.</footer>
+</main>
+
+<nav class="glass" role="tablist" aria-label="Tools">
+ <button role="tab" aria-selected="true" data-t="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
+ <button role="tab" aria-selected="false" data-t="user"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Username</button>
+ <button role="tab" aria-selected="false" data-t="domain"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Domain</button>
+ <button role="tab" aria-selected="false" data-t="image"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 9"/></svg>Image</button>
+ <button role="tab" aria-selected="false" data-t="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Notes</button>
+</nav>
+<div class="toast glass" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const enc=encodeURIComponent;
+
+// Tabs
+$$('nav button').forEach(b=>b.onclick=()=>{
+ $$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ $$('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+ scrollTo({top:0});
+});
+
+// Search operators
+const fields=['q','site','ft','it','iu','ex'];
+function buildQuery(){
+ const v=Object.fromEntries(fields.map(f=>[f,$('#'+f).value.trim()]));
+ const p=[];
+ if(v.q)p.push(v.q);
+ if(v.site)p.push('site:'+v.site);
+ if(v.ft)p.push('filetype:'+v.ft.replace(/^\./,''));
+ if(v.it)p.push('intitle:'+(/\s/.test(v.it)?`"${v.it}"`:v.it));
+ if(v.iu)p.push('inurl:'+v.iu);
+ if(v.ex)v.ex.split(/\s+/).forEach(w=>p.push('-'+w));
+ return p.join(' ');
+}
+fields.forEach(f=>$('#'+f).oninput=()=>{$('#qout').textContent=buildQuery()||'Your query appears here.'});
+$$('[data-e]').forEach(b=>b.onclick=()=>{const q=buildQuery();if(!q)return toast('Add a keyword or operator first');open(b.dataset.e+enc(q),'_blank','noopener')});
+$('#cpq').onclick=async()=>{const q=buildQuery();if(!q)return toast('Nothing to copy yet');try{await navigator.clipboard.writeText(q);toast('Query copied')}catch{toast('Copy failed')}};
+
+// Link generators
+function links(gridId,emptyId,items){
+ $(emptyId).style.display=items.length?'none':'block';
+ $(gridId).innerHTML=items.map(([n,u,d])=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>${esc(n)}<small>${esc(d)}</small></span></a>`).join('');
+}
+$('#un').oninput=e=>{
+ const u=e.target.value.trim().replace(/^@/,''); if(!u)return links('#ugrid','#uempty',[]);
+ const x=enc(u);
+ links('#ugrid','#uempty',[
+  ['GitHub',`https://github.com/${x}`,'Code'],['Reddit',`https://www.reddit.com/user/${x}`,'Posts'],
+  ['X',`https://x.com/${x}`,'Posts'],['Instagram',`https://www.instagram.com/${x}/`,'Photos'],
+  ['TikTok',`https://www.tiktok.com/@${x}`,'Video'],['YouTube',`https://www.youtube.com/@${x}`,'Video'],
+  ['Twitch',`https://www.twitch.tv/${x}`,'Streams'],['Medium',`https://medium.com/@${x}`,'Writing'],
+  ['Keybase',`https://keybase.io/${x}`,'Identity proofs'],['Telegram',`https://t.me/${x}`,'Messaging'],
+  ['Steam',`https://steamcommunity.com/id/${x}`,'Gaming'],['Web search',`https://duckduckgo.com/?q=%22${x}%22`,'Exact handle']
+ ]);
+};
+$('#dm').oninput=e=>{
+ const d=e.target.value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,''); if(!d)return links('#dgrid','#dempty',[]);
+ const x=enc(d), ip=/^[\d.]+$|:/.test(d);
+ const base=[['Shodan',`https://www.shodan.io/search?query=${x}`,'Exposed services'],
+  ['VirusTotal',`https://www.virustotal.com/gui/search/${x}`,'Reputation'],
+  ['urlscan',`https://urlscan.io/search/#${x}`,'Page scans'],
+  ['Censys',`https://search.censys.io/search?q=${x}`,'Hosts & certs']];
+ links('#dgrid','#dempty',ip?[['IPinfo',`https://ipinfo.io/${x}`,'Geo & network'],['ARIN RDAP',`https://rdap.arin.net/registry/ip/${x}`,'Ownership'],['AbuseIPDB',`https://www.abuseipdb.com/check/${x}`,'Abuse reports'],...base]
+ :[['WHOIS',`https://who.is/whois/${x}`,'Registration'],['Certificates',`https://crt.sh/?q=${x}`,'Subdomains'],
+  ['Wayback',`https://web.archive.org/web/*/${x}`,'Page history'],['DNS records',`https://viewdns.info/dnsrecord/?domain=${x}`,'A, MX, NS'],
+  ['BuiltWith',`https://builtwith.com/${x}`,'Tech stack'],...base]);
+};
+$('#im').oninput=e=>{
+ const u=e.target.value.trim(); if(!/^https?:\/\//i.test(u))return links('#igrid','#iempty',[]);
+ const x=enc(u);
+ links('#igrid','#iempty',[['Google Lens',`https://lens.google.com/uploadbyurl?url=${x}`,'Visual match'],
+  ['TinEye',`https://tineye.com/search?url=${x}`,'Earliest copies'],
+  ['Yandex',`https://yandex.com/images/search?rpt=imageview&url=${x}`,'Faces & places'],
+  ['Bing',`https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:${x}`,'Similar images']]);
+};
+
+// Notes (device-only)
+const KEY='lookout-notes';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return []}};
+const save=n=>{try{localStorage.setItem(KEY,JSON.stringify(n))}catch{toast('Storage unavailable')}};
+function render(){
+ const n=load();
+ $('#nlist').innerHTML=n.length?n.map((x,i)=>`<div class="note"><b>${esc(x.t)}</b><p>${esc(x.b)}</p><button data-d="${i}">Delete</button></div>`).join(''):'<p class="empty">No notes yet. Saved notes show up here.</p>';
+ $$('[data-d]').forEach(b=>b.onclick=()=>{const a=load();a.splice(+b.dataset.d,1);save(a);render()});
+}
+$('#ns').onclick=()=>{
+ const t=$('#nt').value.trim(),b=$('#nb').value.trim(); if(!t&&!b)return toast('Write something first');
+ const a=load();a.unshift({t:t||'Untitled',b,at:new Date().toISOString()});save(a);
+ $('#nt').value=$('#nb').value='';render();toast('Note saved');
+};
+$('#ne').onclick=async()=>{
+ const a=load(); if(!a.length)return toast('No notes to export');
+ const txt=a.map(x=>`${x.t} (${x.at})\n${x.b}`).join('\n\n---\n\n');
+ try{await navigator.clipboard.writeText(txt);toast('Notes copied')}catch{toast('Copy failed')}
+};
+render();
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
